@@ -1,1 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5f2">
+  <title>KYVORA — Imagine Beyond</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f5f2;
+      --surface: #fff;
+      --surface-2: #eeeeeb;
+      --line: #deded9;
+      --text: #111;
+      --muted: #65655f;
+      --accent: #151515;
+      --accent-2: #77776f;
+      --viewer-height: 640px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      transition: background .35s ease, color .35s ease;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { color: inherit; }
+    .app { min-height: 100vh; display: flex; flex-direction: column; }
+
+    header {
+      height: 72px;
+      padding: 0 5vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 8;
+      background: #f5f5f2eF;
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(18px);
+    }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:850; letter-spacing:.2em; }
+    .brand-mark {
+      width:32px; height:32px; display:grid; place-items:center;
+      border-radius:50%; background:#111; color:#fff; font-weight:800;
+      animation: mark-pulse 4s ease-in-out infinite;
+    }
+    nav { display:flex; gap:26px; }
+    nav a { color:var(--muted); text-decoration:none; font-size:13px; transition:color .2s; }
+    nav a:hover, nav a.active { color:var(--text); }
+
+    .header-actions { display:flex; align-items:center; gap:8px; }
+    .button {
+      border:1px solid var(--line); border-radius:999px; padding:9px 14px;
+      background:var(--surface); cursor:pointer; transition:transform .2s, background .2s, color .2s;
+    }
+    .button:hover { transform:translateY(-2px); background:var(--surface-2); }
+    .button.primary { color:#fff; background:#111; border-color:#111; font-weight:750; }
+    .button.primary:hover { background:#333; }
+
+    main { flex:1; width:min(1500px,92vw); margin:0 auto; padding:58px 0 70px; }
+    .hero { animation: rise-in .7s both; }
+    .eyebrow { font-size:11px; font-weight:800; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); }
+    h1 { font-size:clamp(42px,6.8vw,82px); line-height:.98; letter-spacing:-.075em; margin:13px 0 14px; }
+    .headline-mark { display:inline-block; position:relative; }
+    .headline-mark::after {
+      content:""; position:absolute; left:0; bottom:-7px; height:5px; width:100%;
+      background:#111; transform:scaleX(0); transform-origin:left;
+      animation: underline-in .85s .45s ease forwards;
+    }
+    .intro { max-width:700px; margin:0; color:var(--muted); font-size:16px; }
+
+    .workspace { display:grid; grid-template-columns:minmax(0,1fr) 335px; gap:17px; margin-top:42px; align-items:start; }
+    .card { background:var(--surface); border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 12px 40px #00000008; }
+    .viewer { min-width:0; animation: rise-in .8s .12s both; }
+    .viewer-bar { min-height:57px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 17px; border-bottom:1px solid var(--line); }
+    .viewer-name { font-size:13px; font-weight:800; }
+    .viewer-tools { display:flex; gap:7px; }
+    .small { padding:6px 10px; font-size:12px; }
+    #scene {
+      position:relative; height:var(--viewer-height); min-height:380px; max-height:80vh;
+      overflow:hidden; background:
+        radial-gradient(ellipse at 50% 46%,#fff 0%,#f4f4f0 54%,#e6e6e1 100%);
+    }
+    #scene::before {
+      content:""; position:absolute; width:48%; aspect-ratio:1; border:1px solid #1111110d;
+      border-radius:50%; left:26%; top:13%; pointer-events:none;
+      animation: orbit-ring 28s linear infinite;
+    }
+    #scene::after {
+      content:""; position:absolute; width:35%; aspect-ratio:1; border:1px dashed #11111112;
+      border-radius:50%; left:32.5%; top:20%; pointer-events:none;
+      animation: orbit-ring 36s linear infinite reverse;
+    }
+    #scene canvas { display:block; width:100%; height:100%; position:relative; z-index:1; }
+    .scene-hint {
+      position:absolute; z-index:2; bottom:13px; left:50%; transform:translateX(-50%);
+      white-space:nowrap; padding:7px 12px; border:1px solid #11111112; border-radius:999px;
+      background:#ffffffcf; color:#444; font-size:11px; pointer-events:none;
+    }
+    .resize-row { display:flex; align-items:center; gap:10px; padding:10px 16px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
+    .resize-row input { flex:1; accent-color:#111; }
+    .side { padding:17px; animation: rise-in .8s .24s both; }
+    .field { margin-bottom:17px; }
+    .section-title { margin:0 0 9px; font-size:12px; font-weight:800; }
+    textarea, input[type="text"], input[type="email"], input[type="password"], select {
+      width:100%; color:var(--text); background:var(--bg); border:1px solid var(--line);
+      border-radius:11px; padding:10px 11px; outline:none;
+    }
+    textarea { min-height:80px; resize:vertical; }
+    textarea:focus, input:focus, select:focus { border-color:#111; box-shadow:0 0 0 3px #1111110b; }
+    .help, .notice { margin:6px 0 0; color:var(--muted); font-size:11px; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .two-col label { display:grid; gap:5px; color:var(--muted); font-size:11px; }
+    .two-col input[type="range"] { accent-color:#111; }
+    .swatches { display:flex; gap:10px; }
+    .swatch { width:27px; height:27px; border:2px solid #ddd; border-radius:50%; cursor:pointer; }
+    .swatch.selected { outline:2px solid #111; outline-offset:2px; }
+    .full { width:100%; }
+    .divider { border:0; border-top:1px solid var(--line); margin:17px 0; }
+    .row { display:flex; gap:7px; }
+    .row > * { min-width:0; flex:1; }
+    .parts { display:flex; flex-wrap:wrap; gap:6px; }
+    .part-btn { font-size:11px; padding:6px 9px; }
+    .part-btn.selected { background:#111; color:#fff; border-color:#111; }
+    .saved-list { display:grid; gap:6px; max-height:100px; overflow:auto; }
+    .saved-item { text-align:left; font-size:11px; }
+    .chat-log { min-height:70px; max-height:130px; overflow:auto; display:grid; gap:7px; margin-bottom:8px; }
+    .bubble { padding:8px 10px; border:1px solid var(--line); border-radius:11px; font-size:12px; overflow-wrap:anywhere; }
+    .bubble.assistant { background:var(--surface-2); }
+    .bubble.user { background:#111; color:#fff; border-color:#111; }
+
+    .modal-backdrop { position:fixed; inset:0; z-index:15; display:none; place-items:center; padding:18px; background:#0008; }
+    .modal-backdrop.open { display:grid; animation:fade-in .2s both; }
+    .modal { width:min(420px,100%); background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:21px; box-shadow:0 24px 80px #0003; animation:modal-in .28s both; }
+    .modal h2 { margin:0; }
+    .modal form { display:grid; gap:10px; margin-top:14px; }
+    .modal-actions { display:flex; justify-content:flex-end; margin-top:15px; }
+    .warning { color:var(--muted); font-size:11px; }
+    footer { display:flex; justify-content:space-between; padding:20px 5vw; color:var(--muted); font-size:11px; border-top:1px solid var(--line); }
+
+    @keyframes rise-in { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fade-in { from { opacity:0; } to { opacity:1; } }
+    @keyframes modal-in { from { opacity:0; transform:translateY(9px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
+    @keyframes underline-in { to { transform:scaleX(1); } }
+    @keyframes orbit-ring { to { transform:rotate(360deg); } }
+    @keyframes mark-pulse { 50% { transform:rotate(12deg) scale(1.05); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+    }
+    @media(max-width:900px) {
+      nav { display:none; }
+      .workspace { grid-template-columns:1fr; }
+      #scene { height:min(66vh,620px); }
+    }
+    @media(max-width:520px) {
+      header { height:64px; padding:0 3vw; }
+      main { width:94vw; padding-top:38px; }
+      .header-actions .subtle { display:none; }
+      .viewer-bar { padding:0 9px; }
+      .small { padding:6px 7px; }
+      footer { flex-direction:column; gap:5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand"><span class="brand-mark">K</span><span>KYVORA</span></div>
+      <nav aria-label="Main navigation">
+        <a class="active" href="#create">Create</a>
+        <a href="#projects">Projects</a>
+        <a href="#assistant">KIV AI</a>
+      </nav>
+      <div class="header-actions">
+        <button class="button subtle" id="settingsOpen">Settings</button>
+        <button class="button" id="accountOpen">Sign in</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow">A space for imagination</div>
+        <h1>Imagine <span class="headline-mark">beyond.</span></h1>
+        <p class="intro">Bring ideas into a 3D workspace. Add objects, build scenes, and shape the details. This starter includes interactive demo geometry; arbitrary text-to-3D needs a connected generation service.</p>
+      </section>
+
+      <section class="workspace" id="create">
+        <div class="card viewer">
+          <div class="viewer-bar">
+            <div class="viewer-name">3D Workspace <span id="modelLabel">· Your creation</span></div>
+            <div class="viewer-tools">
+              <button class="button small" id="wireButton">Wireframe</button>
+              <button class="button small" id="spinButton">Pause motion</button>
+              <button class="button small" id="resetButton">Reset</button>
+            </div>
+          </div>
+          <div id="scene"><div class="scene-hint">Drag to orbit · Scroll to zoom</div></div>
+          <div class="resize-row">
+            <span>Workspace size</span><input id="viewerSize" type="range" min="380" max="900" value="640">
+            <span id="viewerSizeValue">640 px</span>
+          </div>
+        </div>
+
+        <aside class="card side">
+          <div class="field">
+            <p class="section-title">Describe your idea</p>
+            <textarea id="prompt" maxlength="700" placeholder="A dragon beside a tiny castle, with a knight holding a sword..."></textarea>
+            <p class="help">Choose objects below to assemble a demo scene. The prompt does not yet generate custom geometry.</p>
+          </div>
+
+          <div class="field">
+            <p class="section-title">Add an object</p>
+            <div class="row">
+              <select id="objectType" aria-label="Object type">
+                <option value="dragon">Dragon</option><option value="person">Person</option>
+                <option value="sword">Sword</option><option value="creature">Creature</option>
+                <option value="castle">Castle</option><option value="spaceship">Spaceship</option>
+                <option value="tree">Tree</option><option value="crystal">Crystal</option>
+                <option value="orb">Orb</option><option value="torus">Torus</option>
+                <option value="box">Box</option><option value="sphere">Sphere</option>
+              </select>
+              <button class="button" id="addObject">Add</button>
+            </div>
+          </div>
+
+          <div class="field two-col">
+            <label>Width <input id="width" type="range" min=".4" max="2.5" step=".1" value="1"></label>
+            <label>Height <input id="height" type="range" min=".4" max="2.5" step=".1" value="1"></label>
+          </div>
+          <div class="field two-col">
+            <label>Depth <input id="depth" type="range" min=".4" max="2.5" step=".1" value="1"></label>
+            <label>Detail <select id="detail"><option value="1">Standard</option><option value="2">More detail</option><option value="3">High detail</option></select></label>
+          </div>
+
+          <div class="field">
+            <p class="section-title">Object color</p>
+            <div class="swatches">
+              <button class="swatch selected" data-color="#202020" style="background:#202020" aria-label="Black"></button>
+              <button class="swatch" data-color="#777777" style="background:#777777" aria-label="Gray"></button>
+              <button class="swatch" data-color="#d5d5d0" style="background:#d5d5d0" aria-label="White"></button>
+              <button class="swatch" data-color="#a88c69" style="background:#a88c69" aria-label="Sand"></button>
+              <button class="swatch" data-color="#71857c" style="background:#71857c" aria-label="Sage"></button>
+            </div>
+          </div>
+
+          <div class="field">
+            <p class="section-title">Scene objects</p>
+            <div class="parts" id="parts"></div>
+            <div class="row" style="margin-top:8px">
+              <button class="button small" id="removeObject">Remove</button>
+              <button class="button small" id="duplicateObject">Duplicate</button>
+            </div>
+            <p class="help">Select an object to resize or remove it. Objects are simple demo geometry.</p>
+          </div>
+
+          <button class="button primary full" id="generateButton">Build demo scene</button>
+          <p class="notice" id="notice" aria-live="polite"></p>
+
+          <hr class="divider">
+          <div class="row">
+            <button class="button" id="saveProject">Save project</button>
+            <button class="button" id="exportModel">Download GLB</button>
+          </div>
+          <p class="help">Projects save in this browser only; they are not synced to accounts.</p>
+
+          <hr class="divider">
+          <div id="projects"><p class="section-title">Saved projects</p><div class="saved-list" id="savedList"></div></div>
+
+          <hr class="divider">
+          <div id="assistant">
+            <p class="section-title">KIV AI · demo</p>
+            <div class="chat-log" id="chatLog" aria-live="polite">
+              <div class="bubble assistant">Hi! Ask about the demo controls, or brainstorm a scene. I’m not connected to a live AI service yet.</div>
+            </div>
+            <div class="row">
+              <input id="chatInput" type="text" placeholder="Ask KIV a question…" aria-label="Ask KIV">
+              <button class="button" id="chatSend">Send</button>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+    <footer><span>© 2026 KYVORA</span><span>Imagine Beyond</span></footer>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal">
+      <h2 id="settingsTitle">Settings</h2>
+      <p class="help">Choose a clean light or dark workspace appearance.</p>
+      <div class="field" style="margin-top:16px">
+        <label class="section-title" for="themeSelect">Theme</label>
+        <select id="themeSelect">
+          <option value="white">White with black</option>
+          <option value="dark">Black</option>
+          <option value="gray">Soft gray</option>
+        </select>
+      </div>
+      <div class="modal-actions"><button class="button" data-close="settingsModal">Done</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <div class="modal">
+      <h2 id="accountTitle">Sign in to Kyvora</h2>
+      <p class="warning">Demo only: this form does not create an account or send email. Secure authentication needs a backend provider.</p>
+      <form id="accountForm">
+        <input type="email" id="accountEmail" placeholder="Email address" required>
+        <input type="password" id="accountPassword" placeholder="Password (demo only)" minlength="6" required>
+        <button class="button primary" type="submit">Continue (demo)</button>
+      </form>
+      <div class="modal-actions"><button class="button" data-close="accountModal">Cancel</button></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js";
+    import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/controls/OrbitControls.js";
+    import { GLTFExporter } from "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/exporters/GLTFExporter.js";
+
+    const $ = (s) => document.querySelector(s);
+    const host = $("#scene");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#f1f1ed");
+    const camera = new THREE.PerspectiveCamera(42,1,.1,100);
+    camera.position.set(4,3,7);
+
+    const renderer = new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1,2));
+    renderer.shadowMap.enabled = true;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    host.prepend(renderer.domElement);
+
+    const controls = new OrbitControls(camera,renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0,.25,0);
+
+    scene.add(new THREE.HemisphereLight("#ffffff","#a2a19b",2.4));
+    const key = new THREE.DirectionalLight("#ffffff",3.3);
+    key.position.set(4,7,5); key.castShadow = true; scene.add(key);
+    const fill = new THREE.PointLight("#ffffff",20,18);
+    fill.position.set(-4,3,-4); scene.add(fill);
+
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(8,64),new THREE.MeshStandardMaterial({color:"#e5e5e0",roughness:.95}));
+    floor.rotation.x = -Math.PI/2; floor.position.y = -1.35; floor.receiveShadow = true; scene.add(floor);
+    const grid = new THREE.GridHelper(14,28,"#c7c7c0","#d7d7d1");
+    grid.position.y = -1.34; scene.add(grid);
+
+    const root = new THREE.Group(); scene.add(root);
+    let activeColor = "#202020";
+    let selected = null;
+    let spinning = true;
+    let wireframe = false;
+    let objectIndex = 0;
+
+    function material(color = activeColor) {
+      return new THREE.MeshStandardMaterial({color,roughness:.38,metalness:.12,wireframe});
+    }
+    function addMesh(name,geometry,position,scale=[1,1,1],hex=activeColor) {
+      const mesh = new THREE.Mesh(geometry,material(hex));
+      mesh.name = name;
+      mesh.position.set(...position);
+      mesh.scale.set(...scale);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.objectId = ++objectIndex;
+      mesh.userData.baseColor = hex;
+      root.add(mesh);
+      return mesh;
+    }
+    function sphere(name,pos,scale,hex=activeColor,detail=1) {
+      return addMesh(name,new THREE.IcosahedronGeometry(.65,detail),pos,scale,hex);
+    }
+    function makeObject(kind,position=[(Math.random()-.5)*2,0,(Math.random()-.5)*2]) {
+      const d = Number($("#detail").value);
+      const x=position[0], y=position[1], z=position[2];
+      if (kind==="dragon") {
+        sphere("Dragon body",[x,y,z],[1.45,.75,.7],activeColor,d);
+        sphere("Dragon head",[x+1,y+.65,z],[.58,.55,.55],"#808078",d);
+        addMesh("Dragon wing",new THREE.ConeGeometry(.8,1.5,5),[x-.35,y+1,z-.55],[1,1,.2],"#444");
+        addMesh("Dragon tail",new THREE.ConeGeometry(.18,1.1,8),[x-1.3,y,z],[1,1,1],activeColor).rotation.z=Math.PI/2;
+      } else if (kind==="person") {
+        addMesh("Person body",new THREE.CylinderGeometry(.28,.38,1,10),[x,y,z],[1,1,1],activeColor);
+        sphere("Person head",[x,y+.8,z],[.45,.45,.45],"#b8a58d",d);
+        addMesh("Person legs",new THREE.BoxGeometry(.52,.7,.32),[x,y-.78,z],[1,1,1],"#555");
+      } else if (kind==="sword") {
+        addMesh("Sword blade",new THREE.BoxGeometry(.13,1.8,.12),[x,y+.3,z],[1,1,1],"#777");
+        addMesh("Sword guard",new THREE.BoxGeometry(.72,.12,.18),[x,y-.62,z],[1,1,1],"#333");
+        addMesh("Sword handle",new THREE.CylinderGeometry(.1,.1,.55,10),[x,y-.94,z],[1,1,1],"#777");
+      } else if (kind==="creature") {
+        sphere("Creature body",[x,y,z],[1.1,.75,.75],activeColor,d);
+        sphere("Creature head",[x+.8,y+.55,z],[.55,.55,.55],"#777",d);
+        addMesh("Creature horn",new THREE.ConeGeometry(.13,.5,8),[x+.8,y+1.05,z],[1,1,1],"#222");
+      } else if (kind==="castle") {
+        addMesh("Castle keep",new THREE.BoxGeometry(1.5,1.6,1.3),[x,y,z],[1,1,1],activeColor);
+        for (const dx of [-.8,.8]) addMesh("Castle tower",new THREE.CylinderGeometry(.28,.32,2,8),[x+dx,y+.2,z],[1,1,1],"#777");
+        addMesh("Castle roof",new THREE.ConeGeometry(.4,.65,8),[x,y+1.15,z],[1,1,1],"#333");
+      } else if (kind==="spaceship") {
+        addMesh("Spaceship hull",new THREE.ConeGeometry(.7,2,8),[x,y,z],[1,1,1],activeColor).rotation.z=-Math.PI/2;
+        sphere("Spaceship cockpit",[x+.3,y,z],[.55,.42,.42],"#777",d);
+        addMesh("Spaceship wing",new THREE.BoxGeometry(.8,.12,.45),[x-.2,y-.2,z-.7],[1,1,1],"#444");
+      } else if (kind==="tree") {
+        addMesh("Tree trunk",new THREE.CylinderGeometry(.16,.24,1.2,8),[x,y-.35,z],[1,1,1],"#777");
+        addMesh("Tree canopy",new THREE.ConeGeometry(.8,1.5,8),[x,y+.65,z],[1,1,1],activeColor);
+      } else if (kind==="crystal") {
+        addMesh("Crystal",new THREE.OctahedronGeometry(1,d),[x,y,z],[1,1.35,1],activeColor);
+      } else if (kind==="torus") {
+        addMesh("Torus",new THREE.TorusKnotGeometry(.65,.22,100,14),[x,y,z],[1,1,1],activeColor);
+      } else if (kind==="box") {
+        addMesh("Box",new THREE.BoxGeometry(1.2,1.2,1.2),[x,y,z],[1,1,1],activeColor);
+      } else if (kind==="sphere") {
+        addMesh("Sphere",new THREE.SphereGeometry(.8,32,24),[x,y,z],[1,1,1],activeColor);
+      } else {
+        sphere("Orb",[x,y,z],[1.1,1.1,1.1],activeColor,d);
+      }
+      drawObjects();
+    }
+    function drawObjects() {
+      const list=$("#parts"); list.replaceChildren();
+      const objects=[...new Set(root.children.map(o=>o.name))];
+      objects.forEach(name=>{
+        const target=root.children.find(o=>o.name===name);
+        const b=document.createElement("button");
+        b.className="button part-btn"+(selected===target?" selected":"");
+        b.textContent=name;
+        b.addEventListener("click",()=>{selected=target;drawObjects();});
+        list.append(b);
+      });
+      if (!root.children.length) {
+        const empty=document.createElement("span"); empty.className="help"; empty.textContent="No objects yet. Add one above."; list.append(empty);
+      }
+    }
+    function setScale() {
+      if (!selected) return;
+      selected.scale.set(Number($("#width").value),Number($("#height").value),Number($("#depth").value));
+    }
+    function resize() {
+      const w=host.clientWidth,h=host.clientHeight;
+      if (!w||!h) return;
+      camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false);
+    }
+    new ResizeObserver(resize).observe(host);
+
+    $("#addObject").addEventListener("click",()=>{
+      makeObject($("#objectType").value);
+      $("#notice").textContent="Added demo object. Drag the preview to inspect your scene.";
+    });
+    $("#generateButton").addEventListener("click",()=>{
+      const text=$("#prompt").value.trim();
+      if (text) $("#modelLabel").textContent="· "+text.slice(0,32)+(text.length>32?"…":"");
+      if (!root.children.length) makeObject($("#objectType").value,[0,0,0]);
+      $("#notice").textContent="Scene updated with demo geometry. Connect a text-to-3D service for arbitrary prompt generation.";
+    });
+    ["width","height","depth"].forEach(id=>$(`#${id}`).addEventListener("input",setScale));
+    $("#detail").addEventListener("change",()=>$("#notice").textContent="Detail applies to objects added from now on.");
+    document.querySelectorAll(".swatch").forEach(button=>{
+      button.addEventListener("click",()=>{
+        document.querySelector(".swatch.selected")?.classList.remove("selected");
+        button.classList.add("selected");
+        activeColor=button.dataset.color;
+        if(selected){selected.material.color.set(activeColor);selected.userData.baseColor=activeColor;}
+      });
+    });
+    $("#removeObject").addEventListener("click",()=>{
+      if(!selected){$("#notice").textContent="Select an object first.";return;}
+      root.remove(selected); selected.geometry.dispose(); selected.material.dispose(); selected=null; drawObjects();
+    });
+    $("#duplicateObject").addEventListener("click",()=>{
+      if(!selected){$("#notice").textContent="Select an object first.";return;}
+      const copy=selected.clone();
+      copy.material=selected.material.clone();
+      copy.position.x+=.7; copy.name=selected.name+" copy"; copy.userData.objectId=++objectIndex;
+      root.add(copy); selected=copy; drawObjects();
+    });
+    $("#viewerSize").addEventListener("input",e=>{
+      const value=Number(e.target.value);
+      document.documentElement.style.setProperty("--viewer-height",`${value}px`);
+      $("#viewerSizeValue").textContent=`${value} px`; resize();
+    });
+    $("#wireButton").addEventListener("click",()=>{
+      wireframe=!wireframe;
+      root.traverse(o=>{if(o.isMesh)o.material.wireframe=wireframe;});
+      $("#wireButton").textContent=wireframe?"Solid view":"Wireframe";
+    });
+    $("#spinButton").addEventListener("click",()=>{
+      spinning=!spinning; $("#spinButton").textContent=spinning?"Pause motion":"Resume motion";
+    });
+    $("#resetButton").addEventListener("click",()=>{
+      camera.position.set(4,3,7); controls.target.set(0,.25,0); controls.update();
+      root.rotation.set(0,0,0);
+    });
+
+    const projectsKey="kyvora-projects-demo";
+    function readProjects(){try{return JSON.parse(localStorage.getItem(projectsKey)||"[]")}catch{return[]}}
+    function renderProjects(){
+      const list=$("#savedList"); list.replaceChildren();
+      readProjects().forEach(p=>{
+        const b=document.createElement("button"); b.className="button saved-item"; b.textContent=p.name;
+        b.addEventListener("click",()=>{
+          root.clear(); selected=null; makeObject(p.kind,[0,0,0]);
+          $("#prompt").value=p.prompt; $("#modelLabel").textContent="· "+p.name;
+        }); list.append(b);
+      });
+      if(!list.children.length){const e=document.createElement("span");e.className="help";e.textContent="No saved projects yet.";list.append(e);}
+    }
+    $("#saveProject").addEventListener("click",()=>{
+      const text=$("#prompt").value.trim();
+      const projects=readProjects();
+      projects.unshift({name:text.slice(0,42)||$("#objectType").selectedOptions[0].text+" project",prompt:text,kind:$("#objectType").value});
+      try{localStorage.setItem(projectsKey,JSON.stringify(projects.slice(0,25)));renderProjects();$("#notice").textContent="Saved in this browser only."}
+      catch{$("#notice").textContent="Could not save to browser storage."}
+    });
+    $("#exportModel").addEventListener("click",()=>{
+      const exporter=new GLTFExporter();
+      exporter.parse(root,result=>{
+        const blob=new Blob([result],{type:"model/gltf-binary"});
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement("a");a.href=url;a.download="kyvora-model.glb";a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+      },error=>{$("#notice").textContent="Export failed.";console.error(error)},{binary:true});
+    });
+
+    function openModal(id){$(`#${id}`).classList.add("open")}
+    function closeModal(id){$(`#${id}`).classList.remove("open")}
+    $("#settingsOpen").addEventListener("click",()=>openModal("settingsModal"));
+    $("#accountOpen").addEventListener("click",()=>openModal("accountModal"));
+    document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>closeModal(b.dataset.close)));
+    document.querySelectorAll(".modal-backdrop").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("open")}));
+
+    const themeKey="kyvora-theme";
+    const savedTheme=localStorage.getItem(themeKey)||"white";
+    document.body.dataset.theme=savedTheme; $("#themeSelect").value=savedTheme;
+    $("#themeSelect").addEventListener("change",e=>{
+      document.body.dataset.theme=e.target.value; localStorage.setItem(themeKey,e.target.value);
+    });
+
+    $("#accountForm").addEventListener("submit",e=>{
+      e.preventDefault(); const email=$("#accountEmail").value;
+      closeModal("accountModal"); $("#accountOpen").textContent=email;
+      $("#notice").textContent="Demo sign-in only. No account was created and no password was sent.";
+      $("#accountForm").reset();
+    });
+
+    function bubble(text,who){
+      const b=document.createElement("div");b.className=`bubble ${who}`;b.textContent=text;
+      $("#chatLog").append(b);$("#chatLog").scrollTop=$("#chatLog").scrollHeight;
+    }
+    function kivAnswer(q){
+      q=q.toLowerCase();
+      if(q.includes("add")||q.includes("object"))return "Choose an object type and press Add. Each addition creates demo geometry you can orbit around.";
+      if(q.includes("size")||q.includes("resize"))return "Use Width, Height, and Depth after selecting an object. Use Workspace size to resize the preview.";
+      if(q.includes("color")||q.includes("colour"))return "Select an object, then choose a color swatch to recolor it.";
+      if(q.includes("save")||q.includes("project"))return "Save project stores a small demo project in this browser. It does not sync to an account.";
+      if(q.includes("animation")||q.includes("motion"))return "The workspace objects rotate gently. Use Pause motion to stop or resume the rotation.";
+      if(q.includes("dragon")||q.includes("prompt"))return "Choose Dragon and press Add to place a demo dragon. Free-form prompt-to-3D generation needs a connected AI service.";
+      return "I’m a demo assistant, not a live AI model. I can answer about adding objects, resizing, colors, saving, and motion.";
+    }
+    function sendChat(){
+      const input=$("#chatInput"),q=input.value.trim();if(!q)return;
+      bubble(q,"user");input.value="";
+      setTimeout(()=>bubble(kivAnswer(q),"assistant"),180);
+    }
+    $("#chatSend").addEventListener("click",sendChat);
+    $("#chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
+
+    makeObject("orb",[0,0,0]);
+    renderProjects();
+    resize();
+    function animate(){
+      requestAnimationFrame(animate);
+      if(spinning) root.rotation.y+=.0025;
+      controls.update();renderer.render(scene,camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
 
